@@ -1,0 +1,34 @@
+# Budget variant: no separate database container. Data lives in a SQLite file in a Docker volume.
+# Good for a demo or a very small server (1 GB). Use docker-compose.yml (PostgreSQL) for anything larger.
+#   docker compose -f docker-compose.lite.yml up -d --build
+services:
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////data/sdwan.db
+    volumes:
+      - sdwan-data:/data
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+      BACKEND_ADDR: backend:8000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  sdwan-data:
+  caddy-data:
+  caddy-config:
